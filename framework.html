@@ -294,7 +294,7 @@ h3 { font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing:
 .lvhead b { color: var(--ink); font-family: var(--font-mono); }
 .lvboard svg { display: block; width: 100%; height: auto; border-radius: 3px; }
 .lvnav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
-.lvtoks { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 2px 4px; max-height: 96px; overflow: auto; }
+.lvtoks { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 2px 4px; max-height: 170px; overflow: auto; }
 .lvtok { font: 12px var(--font-mono); border: 0; background: none; color: var(--ink); padding: 2px 3px; border-radius: 4px; cursor: pointer; }
 .lvtok i { font-style: normal; color: var(--muted); margin-right: 2px; }
 .lvtok.on { background: var(--accent); color: var(--accent-ink, #fff); }
@@ -497,7 +497,7 @@ tr.differs td { background: var(--bad-bg); }
             <p>§CIRE is based on the Latin word <i>scire</i>, which means "to know", and is pronounced the same way, i.e. SKEE-reh.</p>
             <p>This program is entirely free. If you think it is good and would like to make a small donation for our efforts, please <a href="https://pay.sumup.com/b2c/Q7FNZAZJ" target="_blank" rel="noopener">buy us a coffee here</a>.</p>
             <p>Feedback and comments are welcome. Contact us at: <span class="todo">[contact to be added]</span></p>
-            <p class="lastmod">Last modified: 30 Nov 2026, 00:40</p>
+            <p class="lastmod">Last modified: 30 Nov 2026, 23:59</p>
           </div>
         </details>
       </section>
@@ -1452,9 +1452,10 @@ var anLineOld = AN.onLine, anFailOld = AN.onFail;
 AN.onLine = function (line) { if (GR.run) { grLine(line); return; } anLineOld(line); };
 AN.onFail = function (why) { if (GR.run) { grFail(why); return; } anFailOld(why); };
 
+var PV_MAX = 24;   // half-moves kept for each engine line (12 full moves). The engine gives as many as the search found, which grows with depth.
 function pvToSan(fen, pv) {
   var g = new Chess(fen), out = [];
-  for (var i = 0; i < Math.min(8, pv.length); i++) {
+  for (var i = 0; i < Math.min(PV_MAX, pv.length); i++) {
     var u = pv[i], m = g.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u.length > 4 ? u.charAt(4) : undefined });
     if (!m) break;
     out.push(m.san);
@@ -1689,7 +1690,7 @@ function lvRender() {
   h += '<div class="lvhead">Line: <b>' + esc(st[1] ? st[1].san : '') + '</b> <span>' + (k === 0 ? 'start' : 'after move ' + k + ' of ' + n) + (LV.custom ? ', with your own moves' : '') + '</span>' + (LV.custom ? ' <button type="button" class="lvreset" data-lvreset="1">Back to the engine line</button>' : '') + '</div>';
   h += '<div class="lvboard playable">' + lvBoardSvg(st[k], LV.sel, mvs) + '</div>';
   h += '<div class="lvnav"><button type="button" class="btn small" data-lvnav="first" aria-label="Start of line"' + (k === 0 ? ' disabled' : '') + '>\u00AB</button><button type="button" class="btn small" data-lvnav="prev" aria-label="Previous move"' + (k === 0 ? ' disabled' : '') + '>\u2039</button><button type="button" class="btn small" data-lvnav="next" aria-label="Next move"' + (k >= n ? ' disabled' : '') + '>\u203A</button><button type="button" class="btn small" data-lvnav="last" aria-label="End of line"' + (k >= n ? ' disabled' : '') + '>\u00BB</button></div>';
-  h += '<div class="lvtoks">' + toks.join(' ') + '</div><p class="lvhint">Tap a piece to try your own moves from here.</p>';
+  h += '<div class="lvtoks">' + toks.join(' ') + '</div><p class="lvhint">Tap a piece to try your own moves from here. Lines are as long as the search found; a deeper search gives longer lines.</p>';
   box.innerHTML = h;
 }
 function lvSelect(uci) {
