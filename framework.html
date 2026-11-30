@@ -302,6 +302,15 @@ h3 { font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing:
 .lvboard.playable svg { cursor: pointer; }
 .lvhint { margin: 6px 0 0; font-size: 11px; color: var(--muted); }
 .lvreset { font: inherit; font-size: 11px; border: 0; background: none; color: var(--accent); text-decoration: underline; cursor: pointer; padding: 0; }
+.gmeta { margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--raised); font-size: 13px; }
+.gm-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.gm-pl { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.gm-chip { width: 10px; height: 10px; border-radius: 2px; border: 1px solid var(--ink); }
+.gm-pl.w .gm-chip { background: #fff; } .gm-pl.b .gm-chip { background: #222; }
+.gm-elo { font: 12px var(--font-mono); color: var(--muted); font-weight: 400; }
+.gm-vs { color: var(--muted); font-size: 12px; }
+.gm-res { margin-top: 4px; } .gm-res b { font-family: var(--font-mono); } .gm-res span { color: var(--muted); }
+.gm-sub { margin-top: 4px; font-size: 12px; color: var(--muted); }
 .lvc { width: 1%; padding-right: 0; }
 .lvbtn { font-size: 11px; line-height: 1; width: 26px; height: 26px; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--accent); cursor: pointer; }
 .lvbtn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink, #fff); border-color: var(--accent); }
@@ -422,6 +431,7 @@ tr.differs td { background: var(--bad-bg); }
 
       <section class="card" aria-label="Game">
         <header><h2>Game</h2><span class="sub">Pick a move to open the position before it.</span></header>
+        <div class="gmeta" id="gameMeta" hidden></div>
         <div class="moves" id="moveList"></div>
         <details id="loader">
           <summary>Load another game</summary>
@@ -487,7 +497,7 @@ tr.differs td { background: var(--bad-bg); }
             <p>§CIRE is based on the Latin word <i>scire</i>, which means "to know", and is pronounced the same way, i.e. SKEE-reh.</p>
             <p>This program is entirely free. If you think it is good and would like to make a small donation for our efforts, please <a href="https://pay.sumup.com/b2c/Q7FNZAZJ" target="_blank" rel="noopener">buy us a coffee here</a>.</p>
             <p>Feedback and comments are welcome. Contact us at: <span class="todo">[contact to be added]</span></p>
-            <p class="lastmod">Last modified: 29 Nov 2026, 23:59</p>
+            <p class="lastmod">Last modified: 30 Nov 2026, 00:40</p>
           </div>
         </details>
       </section>
@@ -829,6 +839,40 @@ function cleanPgn(text, hard) {
   }
   return t;
 }
+// Game details from the PGN header lines (players, ratings, result, date, place). Anything missing or marked unknown is left out.
+var META_KEYS = ['White', 'Black', 'WhiteElo', 'BlackElo', 'Result', 'Date', 'Event', 'Site', 'Round', 'ECO'];
+function cleanMeta(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  var m = {}, any = false;
+  META_KEYS.forEach(function (k) {
+    var v = raw[k]; if (typeof v !== 'string' && typeof v !== 'number') return;
+    v = String(v).replace(/\s+/g, ' ').trim().slice(0, 80);
+    if (!v || /^[?\-*]+$/.test(v) && k !== 'Result' || (k === 'Result' && v === '*')) return;
+    if (k === 'Date' && /^[?.]+$/.test(v)) return;
+    m[k] = v; any = true;
+  });
+  return any ? m : null;
+}
+function readMeta() { try { var t = localStorage.getItem(S.key + ':meta'); return t ? cleanMeta(JSON.parse(t)) : null; } catch (e) { return null; } }
+function saveMeta() { try { if (S.meta) localStorage.setItem(S.key + ':meta', JSON.stringify(S.meta)); } catch (e) {} }
+var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function niceDate(d) {
+  var m = /^(\d{4}|\?{4})[.\-\/](\d{2}|\?{2})[.\-\/](\d{2}|\?{2})$/.exec(d || ''); if (!m) return d || '';
+  var y = /\d/.test(m[1]) ? m[1] : '', mo = /\d/.test(m[2]) ? MONTHS[+m[2] - 1] : '', dd = /\d/.test(m[3]) ? String(+m[3]) : '';
+  return [dd, mo, y].filter(Boolean).join(' ');
+}
+function renderGameMeta() {
+  var box = $('gameMeta'), m = S.meta;
+  if (!box) return;
+  if (!m) { box.hidden = true; box.innerHTML = ''; return; }
+  var res = { '1-0': 'White won', '0-1': 'Black won', '1/2-1/2': 'Draw' }[m.Result] || '';
+  function pl(name, elo, cls) { return '<span class="gm-pl ' + cls + '"><span class="gm-chip"></span>' + esc(name || (cls === 'w' ? 'White' : 'Black')) + (elo ? ' <span class="gm-elo">' + esc(elo) + '</span>' : '') + '</span>'; }
+  var h = '<div class="gm-line">' + pl(m.White, m.WhiteElo, 'w') + '<span class="gm-vs">vs</span>' + pl(m.Black, m.BlackElo, 'b') + '</div>';
+  if (m.Result && m.Result !== '*') h += '<div class="gm-res"><b>' + esc(m.Result) + '</b>' + (res ? ' <span>' + res + '</span>' : '') + '</div>';
+  var bits = [m.Event, m.Site, niceDate(m.Date), m.Round ? 'Round ' + m.Round : '', m.ECO ? 'ECO ' + m.ECO : ''].filter(function (x) { return x; });
+  if (bits.length) h += '<div class="gm-sub">' + bits.map(esc).join(' \u00B7 ') + '</div>';
+  box.innerHTML = h; box.hidden = false;
+}
 function pgnMoveCount(clean) {
   var body = clean.split('\n').filter(function (ln) { return !/^\s*\[/.test(ln); }).join(' ');
   return body.split(/\s+/).filter(function (t) { return t && !/^\d+\.+$/.test(t); }).length;
@@ -850,7 +894,7 @@ function parseGame(text) {
   }
   var hist = g.history({ verbose: true });
   var hdr = g.header();
-  return { start: hdr.FEN || START, moves: hist.map(function (h) { return { from: h.from, to: h.to, promotion: h.promotion }; }) };
+  return { start: hdr.FEN || START, meta: cleanMeta(hdr), moves: hist.map(function (h) { return { from: h.from, to: h.to, promotion: h.promotion }; }) };
 }
 
 function setGame(start, moves, ply, opts) {
@@ -870,6 +914,8 @@ function setGame(start, moves, ply, opts) {
   S.sel = null; S.promo = null; S.hover = null; S.playMsg = '';
   if (opts.key) { S.key = opts.key; S.data = opts.data || {}; S.grv = opts.grv || null; }
   else { S.key = 'mc1:' + hash(start + '|' + ucis.join(' ')); restore(); S.grv = readGrv(); }
+  S.meta = cleanMeta(opts.meta) || (S.key === STORE_PLAY ? null : readMeta());
+  if (opts.meta && S.meta && S.key !== STORE_PLAY) saveMeta();
   S.dirty = !opts.key && workedCount() > 0; S.savedAt = null;
   FH = null; $('saveName').value = readName(); lookupHandle();
   writeLast();
@@ -1963,7 +2009,7 @@ $('reviewBox').addEventListener('change', function (e) { if (e.target.id === 'gr
 
 function renderAll() {
   S.moves = census(S.fens[S.ply]);
-  drawBoard(); renderMoves(); renderPalette(); renderCensus(); renderVerdict(); renderEngine(); renderEngineControls(); renderProgress(); renderTally(); renderReview(); renderPlay(); renderRecord(); renderSession(); renderFileLine();
+  drawBoard(); renderMoves(); renderPalette(); renderCensus(); renderVerdict(); renderEngine(); renderEngineControls(); renderProgress(); renderTally(); renderGameMeta(); renderReview(); renderPlay(); renderRecord(); renderSession(); renderFileLine();
 }
 
 function goto(ply) {
@@ -2066,7 +2112,7 @@ $('loadBtn').addEventListener('click', function () {
   var m = $('loadMsg');
   try {
     var g = parseGame($('pgnIn').value);
-    setGame(g.start, g.moves, 0);
+    setGame(g.start, g.moves, 0, { meta: g.meta });
     m.className = 'msg'; m.textContent = g.moves.length ? 'Loaded ' + g.moves.length + ' moves.' : 'Loaded the position.';
   } catch (err) { m.className = 'msg err'; m.textContent = err.message; }
 });
@@ -2113,6 +2159,7 @@ function sessionObject() {
   Object.keys(S.data).forEach(function (k) { if (worked(+k)) data[k] = S.data[k]; });
   var o = { app: 'move-census', version: 1, savedAt: new Date().toISOString(), game: { start: S.startFen, ucis: S.ucis.slice() }, ply: S.ply, data: data };
   if (S.grv) o.grv = S.grv;
+  if (S.meta) o.meta = S.meta;
   return o;
 }
 
@@ -2267,14 +2314,14 @@ function parseSave(text) {
     if (!g.move(m)) throw new Error('Move ' + (i + 1) + ' in the saved game is not legal, so the file may be damaged.');
     moves.push(m);
   }
-  return { start: o.game.start, moves: moves, ucis: o.game.ucis, ply: Math.max(0, Math.min(+o.ply || 0, moves.length)), data: cleanData(o.data), grv: cleanGrv(o.grv, moves.length), savedAt: o.savedAt };
+  return { start: o.game.start, moves: moves, ucis: o.game.ucis, ply: Math.max(0, Math.min(+o.ply || 0, moves.length)), data: cleanData(o.data), grv: cleanGrv(o.grv, moves.length), meta: cleanMeta(o.meta), savedAt: o.savedAt };
 }
 
 function loadSave(text) {
   try {
     var s = parseSave(text);
     var key = 'mc1:' + hash(s.start + '|' + s.ucis.join(' '));
-    setGame(s.start, s.moves, s.ply, { key: key, data: s.data, grv: s.grv });
+    setGame(s.start, s.moves, s.ply, { key: key, data: s.data, grv: s.grv, meta: s.meta });
     save(); if (S.grv) saveGrv();
     S.dirty = false; S.savedAt = null;
     var n = workedCount();
@@ -2319,7 +2366,7 @@ $('sessPaste').addEventListener('click', function () {
   if (t.charAt(0) !== '{') {   // not saved progress: this looks like a game (PGN or FEN), so load it as a new game
     var g;
     try { g = parseGame(t); } catch (err) { sessMsg('That text is neither saved progress nor a game I could read. ' + err.message, true); return; }
-    setGame(g.start, g.moves, g.moves.length);
+    setGame(g.start, g.moves, g.moves.length, { meta: g.meta });
     S.dirty = false;
     $('saveName').value = '';
     renderSession();
