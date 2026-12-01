@@ -359,8 +359,17 @@ tr.differs td { background: var(--bad-bg); }
 .sess { font-size: 13px; color: var(--ink); margin-bottom: 4px; }
 .sess b { font-family: var(--font-mono); }
 .sess.unsaved { color: var(--unsure); }
-#sessText { min-height: 96px; }
-.fileline { font-size: 12px; color: var(--muted); margin: 2px 0 0; }
+#sessText, #loadText { min-height: 96px; }
+.about .abody p.opt { font-size: 13px; margin: 20px 0 4px; }
+.about .abody #paneSave > p.opt:first-child, .about .abody #paneLoad > p.opt:first-child { margin-top: 10px; }
+.about .abody p.fileline { margin: 10px 0 0; }
+#paneLoad textarea { margin-top: 4px; }
+#sessMsg { margin-top: 10px; }
+.tabs { display: flex; gap: 4px; margin: 10px 0 6px; border-bottom: 1px solid var(--line); }
+.tab { font: inherit; font-size: 13px; background: none; color: var(--muted); border: 0; border-bottom: 2px solid transparent; padding: 6px 14px; cursor: pointer; }
+.tab.on { color: var(--ink); border-bottom-color: var(--accent, #5bc0de); font-weight: 600; }
+.jumprow { margin: 6px 0 0; align-items: center; }
+.fileline { font-size: 12px; color: var(--muted); margin: 10px 0 0; }
 .fname { display: grid; gap: 4px; margin: 10px 0 2px; }
 .fname label { font-size: 13px; color: var(--muted); }
 .fname input { width: 100%; font: 13px var(--font-mono); background: var(--raised); color: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 7px 9px; }
@@ -405,6 +414,7 @@ tr.differs td { background: var(--bad-bg); }
           <button class="btn" id="nextBtn" type="button" aria-label="Next position">›</button>
           <button class="btn" id="lastBtn" type="button" aria-label="End of game">»</button>
         </div>
+        <div class="row jumprow"><button class="btn small" id="jumpBtn" type="button">Go to first unworked move</button><span class="msg" id="jumpMsg" role="status"></span></div>
         <div id="posLabel"></div>
         <div id="reviewBox" class="review" hidden></div>
       </section>
@@ -450,58 +460,47 @@ tr.differs td { background: var(--bad-bg); }
         <div class="abody">
         <p class="sub" style="margin:0 0 8px">Keep a long analysis safe and pick it up later.</p>
         <p class="sess" id="sessState" role="status"></p>
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab on" id="tabSave" role="tab" aria-selected="true" aria-controls="paneSave">Save</button>
+          <button type="button" class="tab" id="tabLoad" role="tab" aria-selected="false" aria-controls="paneLoad">Load</button>
+        </div>
+        <div id="paneSave" role="tabpanel">
+        <p class="opt"><b>To a file</b> (the safest way)</p>
         <div class="fname">
           <label for="saveName">File name</label>
           <input type="text" id="saveName" autocomplete="off" spellcheck="false" maxlength="120" placeholder="Leave blank for a dated name">
-          <p class="fileline" id="fileLine"></p>
         </div>
         <div class="row">
-          <button class="btn primary" id="saveBtn" type="button">Save progress to file</button>
-          <button class="btn" id="saveAsBtn" type="button" hidden>Save as…</button>
+          <button class="btn primary" id="saveBtn" type="button">Save to file</button>
+          <button class="btn" id="saveAsBtn" type="button" hidden>Save as a new file…</button>
+        </div>
+        <p class="fileline" id="fileLine"></p>
+        <p class="opt"><b>As PGN text</b> to copy</p>
+        <div class="row">
+          <button class="btn" id="pgnShowBtn" type="button">Show and copy game as PGN</button>
+        </div>
+        <p class="fileline">The PGN has the moves and short notes only. To keep your grades, candidates and engine results, use Save to file.</p>
+        <div id="sessDetails" hidden>
+          <textarea id="sessText" spellcheck="false" readonly></textarea>
+        </div>
+        </div>
+        <div id="paneLoad" role="tabpanel" hidden>
+        <p class="opt"><b>From a file</b></p>
+        <div class="row">
           <button class="btn" id="openBtn" type="button">Load a saved file</button>
           <input type="file" id="loadFile" accept=".json,application/json" hidden>
         </div>
+        <p class="opt"><b>From PGN</b></p>
+        <textarea id="loadText" spellcheck="false" placeholder="Paste a game (PGN) here, then press Load from this text."></textarea>
         <div class="row">
-          <button class="btn" id="jumpBtn" type="button">Go to first unworked move</button>
+          <button class="btn" id="sessPaste" type="button">Load from this text</button>
+        </div>
         </div>
         <p class="msg" id="sessMsg" role="status"></p>
-        <details id="sessDetails">
-          <summary>Copy or paste instead of a file</summary>
-          <textarea id="sessText" spellcheck="false" placeholder="Saved progress appears here. To load, paste a saved progress text here and press Load from this text."></textarea>
-          <div class="row">
-            <button class="btn" id="sessCopy" type="button">Show and copy current progress</button>
-            <button class="btn" id="sessPaste" type="button">Load from this text</button>
-          </div>
-        </details>
         </div>
        </details>
       </section>
 
-      <section class="card about" id="aboutCard" aria-label="About §CIRE MAT">
-        <details id="aboutDetails">
-          <summary>About §CIRE MAT</summary>
-          <div class="abody">
-            <p>§CIRE MAT was developed as a collaboration by Kevin Iu &amp; Jason Turvey, based on Jason's article "How to analyse your own games", published on <a href="http://schemingmind.com/" target="_blank" rel="noopener">schemingmind.com</a> and <a href="http://bracknellchessclub.co.uk/" target="_blank" rel="noopener">bracknellchessclub.co.uk</a>.</p>
-            <p>§CIRE MAT stands for:</p>
-            <dl class="acro">
-              <dt>§</dt><dd>Scilicet (that is to say)</dd>
-              <dt>C</dt><dd>Candidate</dd>
-              <dt>I</dt><dd>Investigation</dd>
-              <dt>R</dt><dd>Rating</dd>
-              <dt>E</dt><dd>Evaluation</dd>
-              <div class="gap"></div>
-              <dt>M</dt><dd>Move</dd>
-              <dt>A</dt><dd>Analysis</dd>
-              <dt>T</dt><dd>Tool</dd>
-            </dl>
-            <p>§CIRE is based on the Latin word <i>scire</i>, which means "to know", and is pronounced the same way, i.e. SKEE-reh.</p>
-            <p><b>User Hints:</b> This system is a slow one, it is more sustainable to work carefully on a few moves everyday, rather than rushing through many moves in a single sitting. Take your time to really think about the moves, start off with the obvious bad and good options first, then work on from there. Be aware the moves are rated on a comparison/relationship basis to the best engine choice. So if there is a single move that wins a queen the rest are likely to be rated as bad, even if they win a rook (which in reality would still be a decent move). Therefore keep in mind the overall evaluation figures as a counter balance to the limitations in the rating selection system.</p>
-            <p>This program is entirely free. If you think it has helped improved your chess rating and would like to make a small donation for our efforts, please <a href="https://pay.sumup.com/b2c/Q7FNZAZJ" target="_blank" rel="noopener">buy us a coffee here</a>.</p>
-            <p>Feedback and comments are welcome. Contact us at: <span class="todo">[contact to be added]</span></p>
-            <p class="lastmod">Last modified: 1 Dec 2026, 10:10</p>
-          </div>
-        </details>
-      </section>
       <section class="card lvcard" id="lvCard" aria-label="Engine line board" hidden>
         <h2 class="lvtitle">Engine line</h2>
         <div class="lv" id="lv"></div>
@@ -563,6 +562,32 @@ tr.differs td { background: var(--bad-bg); }
     <p class="msg" id="recMsg"></p>
     <div id="recOut"></div>
     <textarea id="sumOut" readonly hidden aria-label="Copy this text"></textarea>
+  </section>
+
+  <section class="card about" id="aboutCard" aria-label="About §CIRE MAT">
+    <details id="aboutDetails">
+      <summary>About §CIRE MAT</summary>
+      <div class="abody">
+        <p>§CIRE MAT was developed as a collaboration by Kevin Iu &amp; Jason Turvey, based on Jason's article "How to analyse your own games", published on <a href="http://schemingmind.com/" target="_blank" rel="noopener">schemingmind.com</a> and <a href="http://bracknellchessclub.co.uk/" target="_blank" rel="noopener">bracknellchessclub.co.uk</a>.</p>
+        <p>§CIRE MAT stands for:</p>
+        <dl class="acro">
+          <dt>§</dt><dd>Scilicet (that is to say)</dd>
+          <dt>C</dt><dd>Candidate</dd>
+          <dt>I</dt><dd>Investigation</dd>
+          <dt>R</dt><dd>Rating</dd>
+          <dt>E</dt><dd>Evaluation</dd>
+          <div class="gap"></div>
+          <dt>M</dt><dd>Move</dd>
+          <dt>A</dt><dd>Analysis</dd>
+          <dt>T</dt><dd>Tool</dd>
+        </dl>
+        <p>§CIRE is based on the Latin word <i>scire</i>, which means "to know", and is pronounced the same way, i.e. SKEE-reh.</p>
+        <p><b>User Hints:</b> This system is a slow one, it is more sustainable to work carefully on a few moves everyday, rather than rushing through many moves in a single sitting. Take your time to really think about the moves, start off with the obvious bad and good options first, then work on from there. Be aware the moves are rated on a comparison/relationship basis to the best engine choice. So if there is a single move that wins a queen the rest are likely to be rated as bad, even if they win a rook (which in reality would still be a decent move). Therefore keep in mind the overall evaluation figures as a counter balance to the limitations in the rating selection system.</p>
+        <p>This program is entirely free. If you think it has helped improved your chess rating and would like to make a small donation for our efforts, please <a href="https://pay.sumup.com/b2c/Q7FNZAZJ" target="_blank" rel="noopener">buy us a coffee here</a>.</p>
+        <p>Feedback and comments are welcome. Contact us at: <a href="mailto:jason.turvey@gmx.com">jason.turvey@gmx.com</a> (Jason)</p>
+        <p class="lastmod">Last modified: 1 Dec 2026, 11:10</p>
+      </div>
+    </details>
   </section>
 </div>
 
@@ -2180,7 +2205,7 @@ function saveName() {
 
 function showText(text, why) {
   var box = $('sessText'); box.value = text;
-  $('sessDetails').open = true;
+  $('sessDetails').hidden = false;
   box.focus(); box.select();
   sessMsg(why, false);
 }
@@ -2230,10 +2255,10 @@ function dlFallback(text) {
     setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
     started = true;
   } catch (e) { started = false; }
-  $('sessText').value = text;
+  $('sessText').value = text; $('sessDetails').hidden = false;
   if (started) {
     if (!window.claude) { S.dirty = false; S.savedAt = new Date(); renderSession(); }
-    sessMsg('Asked your browser to download ' + name + '. Check your downloads folder. If nothing arrived, open "Copy or paste instead of a file" below and copy the text into a .json file.');
+    sessMsg('Asked your browser to download ' + name + '. Check your downloads folder. If nothing arrived, copy the text shown in the Save section into a .json file.');
   } else showText(text, 'This view cannot save a file directly. Copy the text below into a new file ending in .json, using any text editor.');
 }
 
@@ -2333,6 +2358,15 @@ function loadSave(text) {
   } catch (e) { sessMsg(e.message, true); return false; }
 }
 
+function sessTab(which) {
+  var sv = which === 'save';
+  sessMsg('');
+  $('paneSave').hidden = !sv; $('paneLoad').hidden = sv;
+  $('tabSave').classList.toggle('on', sv); $('tabLoad').classList.toggle('on', !sv);
+  $('tabSave').setAttribute('aria-selected', sv); $('tabLoad').setAttribute('aria-selected', !sv);
+}
+$('tabSave').addEventListener('click', function () { sessTab('save'); });
+$('tabLoad').addEventListener('click', function () { sessTab('load'); });
 $('saveBtn').addEventListener('click', function () { doSave(false); });
 $('saveAsBtn').addEventListener('click', function () { doSave(true); });
 $('openBtn').addEventListener('click', async function () {
@@ -2342,7 +2376,7 @@ $('openBtn').addEventListener('click', async function () {
       var h = hs[0], text = await (await h.getFile()).text();
       if (loadSave(text)) { FH = h; rememberHandle(h); $('saveName').value = h.name.replace(/\.json$/i, ''); renderFileLine(); }
     } catch (err) {
-      if (!err || err.name !== 'AbortError') sessMsg('That file could not be opened (' + ((err && err.name) || 'error') + '). Try again, or paste the text under "Copy or paste instead of a file".', true);
+      if (!err || err.name !== 'AbortError') sessMsg('That file could not be opened (' + ((err && err.name) || 'error') + '). Try again, or paste the text into the box under "From PGN".', true);
     }
     return;
   }
@@ -2356,15 +2390,15 @@ $('loadFile').addEventListener('change', function () {
   r.onerror = function () { sessMsg('That file could not be read.', true); };
   r.readAsText(f);
 });
-$('sessCopy').addEventListener('click', function () {
-  var obj = sessionObject();
-  if (!Object.keys(obj.data).length) { sessMsg('Nothing to save yet. Grade a position or pick a candidate first.', true); return; }
-  var text = JSON.stringify(obj); showText(text, 'Copy this text into a file ending in .json to keep it.');
-  try { navigator.clipboard.writeText(text).then(function () { sessMsg('Copied. Paste it into a file ending in .json to keep it.'); }, function () {}); } catch (e) {}
+$('pgnShowBtn').addEventListener('click', function () {
+  if (!S.sans.length) { sessMsg('There is no game to show yet.', true); return; }
+  var text = pgnText(), manual = 'The game PGN is shown and selected below. Press Ctrl+C (or tap and hold, then Copy) to copy it.';
+  showText(text, '');
+  try { navigator.clipboard.writeText(text).then(function () { sessMsg('Game PGN copied to the clipboard.'); }, function () { sessMsg(manual); }); } catch (e) { sessMsg(manual); }
 });
 $('sessPaste').addEventListener('click', function () {
-  var t = $('sessText').value.trim();
-  if (!t) { sessMsg('Paste your saved progress text into the box first.', true); return; }
+  var t = $('loadText').value.trim();
+  if (!t) { sessMsg('Paste a game (PGN) into the box first.', true); return; }
   if (t.charAt(0) !== '{') {   // not saved progress: this looks like a game (PGN or FEN), so load it as a new game
     var g;
     try { g = parseGame(t); } catch (err) { sessMsg('That text is neither saved progress nor a game I could read. ' + err.message, true); return; }
@@ -2378,8 +2412,8 @@ $('sessPaste').addEventListener('click', function () {
   loadSave(t);
 });
 $('jumpBtn').addEventListener('click', function () {
-  for (var j = 0; j < S.sans.length; j++) if (!worked(j)) { goto(j); sessMsg('Moved to ' + plyLabel(j) + ' ' + S.sans[j] + ', the first move with no work yet.'); return; }
-  sessMsg('Every move in this game has some work on it.');
+  for (var j = 0; j < S.sans.length; j++) if (!worked(j)) { goto(j); $('jumpMsg').textContent = 'Moved to ' + plyLabel(j) + ' ' + S.sans[j] + ', the first move with no work yet.'; return; }
+  $('jumpMsg').textContent = 'Every move in this game has some work on it.';
 });
 $('recOnly').addEventListener('change', function () { S.recOnly = $('recOnly').checked; renderRecord(); });
 
