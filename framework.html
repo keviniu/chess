@@ -495,9 +495,10 @@ tr.differs td { background: var(--bad-bg); }
               <dt>T</dt><dd>Tool</dd>
             </dl>
             <p>§CIRE is based on the Latin word <i>scire</i>, which means "to know", and is pronounced the same way, i.e. SKEE-reh.</p>
-            <p>This program is entirely free. If you think it is good and would like to make a small donation for our efforts, please <a href="https://pay.sumup.com/b2c/Q7FNZAZJ" target="_blank" rel="noopener">buy us a coffee here</a>.</p>
+            <p><b>User Hints:</b> This system is a slow one, it is more sustainable to work carefully on a few moves everyday, rather than rushing through many moves in a single sitting. Take your time to really think about the moves, start off with the obvious bad and good options first, then work on from there. Be aware the moves are rated on a comparison/relationship basis to the best engine choice. So if there is a single move that wins a queen the rest are likely to be rated as bad, even if they win a rook (which in reality would still be a decent move). Therefore keep in mind the overall evaluation figures as a counter balance to the limitations in the rating selection system.</p>
+            <p>This program is entirely free. If you think it has helped improved your chess rating and would like to make a small donation for our efforts, please <a href="https://pay.sumup.com/b2c/Q7FNZAZJ" target="_blank" rel="noopener">buy us a coffee here</a>.</p>
             <p>Feedback and comments are welcome. Contact us at: <span class="todo">[contact to be added]</span></p>
-            <p class="lastmod">Last modified: 30 Nov 2026, 23:59</p>
+            <p class="lastmod">Last modified: 1 Dec 2026, 10:10</p>
           </div>
         </details>
       </section>
@@ -541,7 +542,7 @@ tr.differs td { background: var(--bad-bg); }
           <button class="btn primary" id="runBtn" type="button">Run engine on this position</button>
           <button class="btn" id="stopBtn" type="button" hidden>Stop</button>
         </div>
-        <p class="hint">Do your own census first. Depth 14 is a quick first look. Each level deeper takes roughly twice as long in a browser, so depths 20+ can run for a long time, speed also depends on the specifications of your device. We suggests depths 16 to 18 for a reasonable engine assessment. Depths 20+ should be used in critical/unclear positions to get a more accurate evaluation.</p>
+        <p class="hint">Do your own census first. Depths 12 is a quick first look. Each level deeper takes roughly twice as long in a browser, so depths 20+ can run for a long time, speed also depends on the specifications of your device. We suggest depths 13 to 15 during the opening phase and depths 16 to 19 for a reasonable engine assessment once "out of book". Depths 20+ should be used in critical/unclear positions to get a more accurate evaluation.</p>
         <p class="need" id="runNeed" role="status"></p>
         <div class="bar" id="bar" hidden><i id="barI"></i></div>
         <p class="msg" id="engMsg"></p>
