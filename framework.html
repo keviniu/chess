@@ -251,6 +251,15 @@ textarea { width: 100%; min-height: 84px; margin-top: 8px; font: 13px/1.4 var(--
 h3 { font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 8px; }
 .cands { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .cands li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; background: var(--raised); border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; }
+.bcheck { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); cursor: pointer; }
+.bcheck input { margin: 0; }
+.pq { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.pq h3 { margin: 0 0 2px; font-size: 14px; }
+.pq h3 small { color: var(--muted); font-weight: 400; }
+.pqsub { font-size: 12px; color: var(--muted); margin: 0 0 6px; }
+.pqrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 0; font-size: 13px; }
+.pqrow .yn { display: flex; gap: 4px; flex: none; }
+.pqbtn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .cands .nm { font: 700 14px var(--font-mono); flex: 1; min-width: 60px; }
 .cands .gs { font: 700 22px/1 var(--font-mono); }
 .gs.g-good { color: var(--good); } .gs.g-ok { color: var(--ok); } .gs.g-unsure { color: var(--unsure); } .gs.g-bad { color: var(--bad); }
@@ -513,6 +522,7 @@ tr.differs td { background: var(--bad-bg); }
         <div class="palette" id="palette" role="group" aria-label="Brush"></div>
         <div id="census"></div>
         <div class="cfoot" id="cfoot"></div>
+        <div class="pq" id="pq"></div>
       </section>
 
       <section class="card" id="s2" aria-labelledby="h2c">
@@ -522,6 +532,7 @@ tr.differs td { background: var(--bad-bg); }
             <h3>Candidate moves, best first</h3>
             <ol class="cands" id="cands"></ol>
             <p class="warn" id="candWarn" hidden></p>
+            <p class="hint" id="bcHint">Tick Blunder check for each candidate once you have looked at the opponent's checks, captures and threats after that move. The engine unlocks when every candidate is ticked.</p>
           </div>
           <div>
             <h3 id="stLabel">Judge position</h3>
@@ -585,7 +596,7 @@ tr.differs td { background: var(--bad-bg); }
         <p><b>User Hints:</b> This system is a slow one, and it is more sustainable to work carefully on a few moves everyday, rather than rushing through lots of moves in a single sitting. Take your time to really think about each move, start off with the obvious bad and good choices first, then work on from there. Be aware that the moves are rated depending on how they compare to the best engine move. So if there is a single move that wins a queen, the remaining moves are all likely to be rated as bad because the evaluations will be much lower (even for one that would win a rook, which in reality would still be a decent move). Therefore keep in mind the overall evaluation figures as a counter balance to the limitations in the rating selection system.</p>
         <p>This program is entirely free. If you think it has helped improved your chess rating and would like to make a small donation for our efforts, please <a href="https://pay.sumup.com/b2c/Q7FNZAZJ" target="_blank" rel="noopener">buy us a coffee here</a>. You can also support us by following <a href="https://www.facebook.com/profile.php?id=61596603141238" target="_blank" rel="noopener">HillSqr on Facebook</a>.</p>
         <p>Feedback and comments are welcome. Contact us at: <a href="mailto:ScireMat@gmx.com">ScireMat@gmx.com</a></p>
-        <p class="lastmod">Last modified: 1 Dec 2026, 14:35</p>
+        <p class="lastmod">Last modified: 7 Dec 2026, 15:01</p>
       </div>
     </details>
   </section>
@@ -793,9 +804,21 @@ function analyse(eng, d) {
 
 function pd(ply) {
   if (ply === undefined) ply = S.ply;
-  if (!S.data[ply]) S.data[ply] = { grades: {}, cands: [], status: null, note: '', eng: null };
+  if (!S.data[ply]) S.data[ply] = { grades: {}, cands: [], status: null, note: '', eng: null, bc: {}, q: {} };
   return S.data[ply];
 }
+function bcOf(d) { return d.bc || (d.bc = {}); }
+function qOf(d) { return d.q || (d.q = {}); }
+var PQ = [
+  { k: 'pieces', t: 'Badly positioned pieces?' },
+  { k: 'pawns', t: 'Weak or strong pawn structures?' },
+  { k: 'outposts', t: 'Outposts?' },
+  { k: 'entry', t: 'Entry points (open or semi-open files, weak diagonals or squares)?' },
+  { k: 'centre', t: 'Control of the centre or space?' },
+  { k: 'threats', t: 'Threats?' },
+  { k: 'king', t: 'King safety?' }
+];
+var PQK = PQ.map(function (x) { return x.k; });
 function worked(ply) { var d = S.data[ply]; return !!d && (d.cands.length > 0 || Object.keys(d.grades).length > 0 || !!d.status || !!d.eng || !!d.note); }
 function workedCount() { var n = 0; Object.keys(S.data).forEach(function (k) { if (worked(+k)) n++; }); return n; }
 function hasData(ply) { var d = S.data[ply]; return !!d && (d.cands.length > 0 || Object.keys(d.grades).length > 0 || !!d.status); }
@@ -1405,6 +1428,7 @@ function renderVerdict() {
     d.cands.forEach(function (u, i) {
       var gr = d.grades[u];
       h += '<li data-ci="' + i + '"><span class="cn">' + (i + 1) + '</span><span class="nm">' + esc(sanOf(u)) + '</span>' +
+        '<label class="bcheck"><input type="checkbox" data-bc="' + u + '"' + (bcOf(d)[u] ? ' checked' : '') + '> Blunder check</label>' +
         (gr ? '<span class="gs g-' + gr + '" title="Graded ' + GLABEL[gr] + '">' + GSYM[gr] + '</span>' : '') +
         (S.play ? '<button type="button" class="btn small primary" data-act="play" aria-label="Play ' + esc(sanOf(u)) + '"' + (mine ? '' : ' disabled') + '>Play</button>' : '') +
         '<button type="button" class="btn small" data-act="up" aria-label="Move ' + esc(sanOf(u)) + ' up"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
@@ -1424,6 +1448,20 @@ function renderVerdict() {
   $('status').innerHTML = sh;
   var ni = $('noteIn');
   if (ni.dataset.ply !== String(S.ply) || ni.dataset.key !== S.key) { ni.value = d.note || ''; ni.dataset.ply = String(S.ply); ni.dataset.key = S.key; }
+  renderPosQ();
+}
+
+function renderPosQ() {
+  var box = $('pq'), d = pd();
+  if (!S.moves || !S.moves.length) { box.innerHTML = ''; box.hidden = true; return; }
+  box.hidden = false;
+  var q = qOf(d), h = '<h3>Position check <small>(optional)</small></h3><p class="pqsub">Look for these before you pick candidates. Answer yes or no.</p>';
+  PQ.forEach(function (x) {
+    h += '<div class="pqrow"><span class="pqt">' + esc(x.t) + '</span><span class="yn" role="group" aria-label="' + esc(x.t) + '">' +
+      '<button type="button" class="btn small pqbtn" data-q="' + x.k + '" data-a="y" aria-pressed="' + (q[x.k] === 'y') + '">Yes</button>' +
+      '<button type="button" class="btn small pqbtn" data-q="' + x.k + '" data-a="n" aria-pressed="' + (q[x.k] === 'n') + '">No</button></span></div>';
+  });
+  box.innerHTML = h;
 }
 
 /* ---------- step 3: engine check ---------- */
@@ -1579,11 +1617,13 @@ function renderProgress() {
 function renderEngineControls() {
   var busy = !!A.run || !!GR.run;
   var dd = pd(), cm = census(S.fens[S.ply]), miss = cm.filter(function (m) { return !dd.grades[m.uci]; }), ungraded = miss.length, noCand = !dd.cands.length;
-  var ready = cm.length > 0 && !ungraded && !noCand;
+  var unticked = dd.cands.filter(function (u) { return !bcOf(dd)[u]; });
+  var ready = cm.length > 0 && !ungraded && !noCand && !unticked.length;
   $('runBtn').disabled = busy || !ready;
   var need = [];
   if (cm.length && ungraded) need.push('grade the ' + ungraded + ' move' + (ungraded === 1 ? '' : 's') + ' not graded yet (' + miss.slice(0, 6).map(function (m) { return '<button type="button" class="linkbtn" data-find="' + m.uci + '">' + esc(m.san) + '</button>'; }).join(', ') + (miss.length > 6 ? ' and ' + (miss.length - 6) + ' more' : '') + ')');
   if (cm.length && noCand) need.push('pick at least one candidate');
+  if (cm.length && unticked.length) need.push('tick the blunder check for ' + unticked.map(sanOf).map(esc).join(', '));
   $('runNeed').innerHTML = need.length && !busy ? 'To run the engine, ' + need.join(' and ') + '.' : '';
   $('stopBtn').hidden = !busy;
   if (!busy) $('bar').hidden = true;
@@ -2103,7 +2143,7 @@ $('cfoot').addEventListener('click', function (e) {
     var fa = (S.brush !== 'cand' && S.brush !== 'clear' && S.brush !== 'play') ? S.brush : 'unsure';
     S.moves.forEach(function (m) { if (!d.grades[m.uci]) d.grades[m.uci] = fa; });
   } else if (e.target.id === 'clearBtn') {
-    d.grades = {}; d.cands = []; d.status = null; d.note = ''; d.eng = null;
+    d.grades = {}; d.cands = []; d.status = null; d.note = ''; d.eng = null; d.bc = {}; d.q = {};
     $('noteIn').dataset.ply = '';
   } else return;
   S.playMsg = '';
@@ -2119,6 +2159,18 @@ $('cands').addEventListener('click', function (e) {
   else if (b.dataset.act === 'down' && i < d.cands.length - 1) { var u = d.cands[i + 1]; d.cands[i + 1] = d.cands[i]; d.cands[i] = u; }
   S.playMsg = '';
   refreshAfterData();
+});
+$('cands').addEventListener('change', function (e) {
+  var c = e.target.closest('input[data-bc]'); if (!c) return;
+  var d = pd(), b = bcOf(d);
+  if (c.checked) b[c.dataset.bc] = true; else delete b[c.dataset.bc];
+  save(); renderEngineControls();
+});
+$('pq').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-q]'); if (!b) return;
+  var d = pd(), q = qOf(d);
+  if (q[b.dataset.q] === b.dataset.a) delete q[b.dataset.q]; else q[b.dataset.q] = b.dataset.a;
+  save(); renderPosQ();
 });
 $('status').addEventListener('click', function (e) {
   var b = e.target.closest('[data-status]'); if (!b) return;
@@ -2323,7 +2375,10 @@ function cleanData(raw) {
         .map(function (l) { return { uci: l.uci, san: String(l.san || l.uci), type: l.type === 'mate' ? 'mate' : 'cp', v: +l.v, val: +l.val, pv: String(l.pv || '') }; });
       if (lines.length) eng = { depth: +d.eng.depth || 0, secs: Math.max(0, +d.eng.secs || 0), lines: lines };
     }
-    out[k] = { grades: g, cands: c, status: statusIdx(d.status) >= 0 ? d.status : null, note: typeof d.note === 'string' ? d.note.slice(0, 5000) : '', eng: eng };
+    var bc = {}, q = {};
+    if (d.bc && typeof d.bc === 'object') Object.keys(d.bc).forEach(function (u) { if (UCI_RE.test(u) && d.bc[u]) bc[u] = true; });
+    if (d.q && typeof d.q === 'object') Object.keys(d.q).forEach(function (x) { if (PQK.indexOf(x) >= 0 && (d.q[x] === 'y' || d.q[x] === 'n')) q[x] = d.q[x]; });
+    out[k] = { grades: g, cands: c, status: statusIdx(d.status) >= 0 ? d.status : null, note: typeof d.note === 'string' ? d.note.slice(0, 5000) : '', eng: eng, bc: bc, q: q };
   });
   return out;
 }
