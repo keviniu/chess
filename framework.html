@@ -257,9 +257,9 @@ h3 { font: 600 12px var(--font-mono); text-transform: uppercase; letter-spacing:
 .pq h3 { margin: 0 0 2px; font-size: 14px; }
 .pq h3 small { color: var(--muted); font-weight: 400; }
 .pqsub { font-size: 12px; color: var(--muted); margin: 0 0 6px; }
-.pqrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 0; font-size: 13px; }
-.pqrow .yn { display: flex; gap: 4px; flex: none; }
-.pqbtn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.pqgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 16px; }
+.pqitem { display: flex; align-items: flex-start; gap: 6px; font-size: 13px; line-height: 1.35; cursor: pointer; }
+.pqitem input { margin: 2px 0 0; flex: none; }
 .cands .nm { font: 700 14px var(--font-mono); flex: 1; min-width: 60px; }
 .cands .gs { font: 700 22px/1 var(--font-mono); }
 .gs.g-good { color: var(--good); } .gs.g-ok { color: var(--ok); } .gs.g-unsure { color: var(--unsure); } .gs.g-bad { color: var(--bad); }
@@ -593,10 +593,11 @@ tr.differs td { background: var(--bad-bg); }
           <dt>T</dt><dd>Tool</dd>
         </dl>
         <p>§CIRE is based on the Latin word <i>scire</i>, which means "to know", and is pronounced the same way, i.e. SKEE-reh.</p>
+        <p><b>Philosophy:</b> This system is designed to improve the overall thinking process of a player. By forcing the player to evaluate every move from every position, it helps the player become aware of all the possible move options (often a blindness in playing games). Every conscious evaluation will help the player get better at choosing good candidate moves, an essential skill for winning games. The aim is for the user to improve by practising the thinking part first, and then using the engine second to check the results. This is different to the way most people use chess engines, which is usually just to find the mistakes in order to learn from them. However, this way removes most of the friction from the learning process, which is essential for the lesson to stick. Modern AI systems might be slightly better with their ability to produce puzzles in order to train for specific errors, but are still more likely to fail because they do not give the opportunity for self-discovery or a chance for an overall improvement in the candidate selection thinking process. There really are no shortcuts to getting better at chess; a player's brain has to do the work, therefore "lean into the friction of learning, think first, engine second".</p>
         <p><b>User Hints:</b> This system is a slow one, and it is more sustainable to work carefully on a few moves everyday, rather than rushing through lots of moves in a single sitting. Take your time to really think about each move, start off with the obvious bad and good choices first, then work on from there. Be aware that the moves are rated depending on how they compare to the best engine move. So if there is a single move that wins a queen, the remaining moves are all likely to be rated as bad because the evaluations will be much lower (even for one that would win a rook, which in reality would still be a decent move). Therefore keep in mind the overall evaluation figures as a counter balance to the limitations in the rating selection system.</p>
         <p>This program is entirely free. If you think it has helped improved your chess rating and would like to make a small donation for our efforts, please <a href="https://pay.sumup.com/b2c/Q7FNZAZJ" target="_blank" rel="noopener">buy us a coffee here</a>. You can also support us by following <a href="https://www.facebook.com/profile.php?id=61596603141238" target="_blank" rel="noopener">HillSqr on Facebook</a>.</p>
         <p>Feedback and comments are welcome. Contact us at: <a href="mailto:ScireMat@gmx.com">ScireMat@gmx.com</a></p>
-        <p class="lastmod">Last modified: 7 Dec 2026, 15:01</p>
+        <p class="lastmod">Last modified: 16 Dec 2026, 20:02</p>
       </div>
     </details>
   </section>
@@ -810,13 +811,13 @@ function pd(ply) {
 function bcOf(d) { return d.bc || (d.bc = {}); }
 function qOf(d) { return d.q || (d.q = {}); }
 var PQ = [
-  { k: 'pieces', t: 'Badly positioned pieces?' },
-  { k: 'pawns', t: 'Weak or strong pawn structures?' },
-  { k: 'outposts', t: 'Outposts?' },
-  { k: 'entry', t: 'Entry points (open or semi-open files, weak diagonals or squares)?' },
-  { k: 'centre', t: 'Control of the centre or space?' },
-  { k: 'threats', t: 'Threats?' },
-  { k: 'king', t: 'King safety?' }
+  { k: 'pieces', t: 'Undeveloped/badly developed pieces' },
+  { k: 'pawns', t: 'Weak or strong pawn structures' },
+  { k: 'outposts', t: 'Outposts' },
+  { k: 'entry', t: 'Entry points (open or semi-open files, weak diagonals or squares)' },
+  { k: 'centre', t: 'Control of the centre or space' },
+  { k: 'threats', t: 'Threats' },
+  { k: 'king', t: 'King safety' }
 ];
 var PQK = PQ.map(function (x) { return x.k; });
 function worked(ply) { var d = S.data[ply]; return !!d && (d.cands.length > 0 || Object.keys(d.grades).length > 0 || !!d.status || !!d.eng || !!d.note); }
@@ -1455,12 +1456,11 @@ function renderPosQ() {
   var box = $('pq'), d = pd();
   if (!S.moves || !S.moves.length) { box.innerHTML = ''; box.hidden = true; return; }
   box.hidden = false;
-  var q = qOf(d), h = '<h3>Position check <small>(optional)</small></h3><p class="pqsub">Look for these before you pick candidates. Answer yes or no.</p>';
-  PQ.forEach(function (x) {
-    h += '<div class="pqrow"><span class="pqt">' + esc(x.t) + '</span><span class="yn" role="group" aria-label="' + esc(x.t) + '">' +
-      '<button type="button" class="btn small pqbtn" data-q="' + x.k + '" data-a="y" aria-pressed="' + (q[x.k] === 'y') + '">Yes</button>' +
-      '<button type="button" class="btn small pqbtn" data-q="' + x.k + '" data-a="n" aria-pressed="' + (q[x.k] === 'n') + '">No</button></span></div>';
+  var q = qOf(d), h = '<h3>Position Check List <small>(optional)</small></h3><p class="pqsub">Consider the following items before finalizing the census grades and picking candidates. Tick when complete.</p><div class="pqgrid">';
+  PQ.forEach(function (x) {   // older saves hold 'y' or 'n': either answer means the item was considered, so both show as ticked
+    h += '<label class="pqitem"><input type="checkbox" data-q="' + x.k + '"' + (q[x.k] ? ' checked' : '') + '><span>' + esc(x.t) + '</span></label>';
   });
+  h += '</div>';
   box.innerHTML = h;
 }
 
@@ -2166,11 +2166,11 @@ $('cands').addEventListener('change', function (e) {
   if (c.checked) b[c.dataset.bc] = true; else delete b[c.dataset.bc];
   save(); renderEngineControls();
 });
-$('pq').addEventListener('click', function (e) {
-  var b = e.target.closest('[data-q]'); if (!b) return;
-  var d = pd(), q = qOf(d);
-  if (q[b.dataset.q] === b.dataset.a) delete q[b.dataset.q]; else q[b.dataset.q] = b.dataset.a;
-  save(); renderPosQ();
+$('pq').addEventListener('change', function (e) {
+  var c = e.target.closest('input[data-q]'); if (!c) return;
+  var q = qOf(pd());
+  if (c.checked) q[c.dataset.q] = 'y'; else delete q[c.dataset.q];
+  save();
 });
 $('status').addEventListener('click', function (e) {
   var b = e.target.closest('[data-status]'); if (!b) return;
