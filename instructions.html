@@ -24,8 +24,17 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(
 h1, h2, p { margin: 0; }
 a { color: var(--accent); }
 .top h1 { font-family: var(--font-display); font-weight: 800; font-stretch: 120%; font-variation-settings: "wdth" 120; font-size: clamp(28px, 6vw, 40px); line-height: 1.05; text-transform: uppercase; }
-.top p { color: var(--muted); margin-top: 8px; }
-.top .back { display: inline-block; margin-top: 12px; font-weight: 600; }
+.intro { display: flex; align-items: baseline; gap: 6px 24px; margin-top: 10px; }
+.intro p { color: var(--muted); }
+.intro .back { flex: none; font-weight: 600; }
+@media (max-width: 560px) { .intro { flex-direction: column; } }
+.toc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.toc a { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 14px; }
+.toc a:hover { border-color: var(--accent); }
+.toc .stepno { width: 22px; height: 22px; font-size: 12px; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+.card { scroll-margin-top: 12px; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 16px 18px 18px; }
 .card h2 { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-stretch: 112%; font-variation-settings: "wdth" 112; font-weight: 750; font-size: 18px; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 10px; }
 .stepno { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 4px; background: var(--accent); color: var(--accent-ink); font: 700 14px var(--font-mono); flex: none; }
@@ -45,11 +54,20 @@ figure.narrow img { max-width: min(100%, 420px); }
 <div class="wrap">
   <header class="top">
     <h1>§CIRE MAT quick start</h1>
-    <p>How to work through one of your own games, move by move. The red numbers in the pictures match the numbers in the steps.</p>
-    <a class="back" href="framework.html">← Open §CIRE MAT</a>
+    <div class="intro">
+      <a class="back" href="framework.html">← Back to §CIRE MAT</a>
+      <p>How to work through one of your own games, move by move. The red numbers in the pictures match the numbers in the steps.</p>
+    </div>
+    <nav class="toc" aria-label="Contents">
+      <a href="#load"><span class="stepno">A</span>Load your game</a>
+      <a href="#census"><span class="stepno">1</span>Census</a>
+      <a href="#candidates"><span class="stepno">2</span>Candidates and verdict</a>
+      <a href="#engine"><span class="stepno">3</span>Engine check</a>
+      <a href="#save"><span class="stepno">E</span>Save your progress</a>
+    </nav>
   </header>
 
-  <section class="card" aria-labelledby="sa">
+  <section class="card" id="load" aria-labelledby="sa">
     <h2 id="sa"><span class="stepno">A</span>Load your game</h2>
     <p class="tip">You need your game as PGN text. On Lichess or Chess.com, open the game and use Share or Export to copy its PGN.</p>
     <ol>
@@ -61,7 +79,7 @@ figure.narrow img { max-width: min(100%, 420px); }
     <figure class="narrow"><img src="img/qs-load.png" width="406" height="850" alt="The Save and load section with the Load tab open and a PGN pasted in" loading="lazy"></figure>
   </section>
 
-  <section class="card" aria-labelledby="sb">
+  <section class="card" id="census" aria-labelledby="sb">
     <h2 id="sb"><span class="stepno">1</span>Census</h2>
     <ol>
       <li>Pick a grade brush <span class="n">1</span> (Good, Ok, Bad or Unsure), then click each move <span class="n">2</span> to grade it. Every legal move needs a grade. <b class="ui">Fill the rest as unsure</b> grades any you have left.</li>
@@ -72,7 +90,7 @@ figure.narrow img { max-width: min(100%, 420px); }
     <figure><img src="img/qs-census.png" width="1198" height="531" alt="The Census section with the grade brushes, the moves, the Candidate brush and the Position Check List numbered 1 to 4" loading="lazy"></figure>
   </section>
 
-  <section class="card" aria-labelledby="sc">
+  <section class="card" id="candidates" aria-labelledby="sc">
     <h2 id="sc"><span class="stepno">2</span>Candidates and verdict</h2>
     <ol>
       <li>Put your candidates <span class="n">1</span> in order with the arrows.</li>
@@ -83,7 +101,7 @@ figure.narrow img { max-width: min(100%, 420px); }
     <figure><img src="img/qs-candidates.png" width="753" height="461" alt="The Candidates and verdict section with the candidate list, blunder check ticks, position judgement and notes numbered 1 to 4" loading="lazy"></figure>
   </section>
 
-  <section class="card" aria-labelledby="sd">
+  <section class="card" id="engine" aria-labelledby="sd">
     <h2 id="sd"><span class="stepno">3</span>Engine check</h2>
     <p class="tip">The engine only unlocks when every move is graded, you have at least one candidate, and every candidate has its blunder check ticked. If anything is missing, a line under the button says what.</p>
     <ol>
@@ -98,7 +116,7 @@ figure.narrow img { max-width: min(100%, 420px); }
     <figure><img src="img/qs-engine-results.png" width="1181" height="961" alt="Engine results, a play button and the Engine line board with its arrow buttons, numbered 3 to 5" loading="lazy"></figure>
   </section>
 
-  <section class="card" aria-labelledby="se">
+  <section class="card" id="save" aria-labelledby="se">
     <h2 id="se"><span class="stepno">E</span>Save your progress</h2>
     <p class="tip">Your work is kept in this browser as you go, but save a file to be safe or to carry on another device.</p>
     <ol>
