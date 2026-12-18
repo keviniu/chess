@@ -31,6 +31,8 @@ a { color: var(--accent); }
 .toc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .toc a { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 14px; }
 .toc a:hover { border-color: var(--accent); }
+.toc a[aria-current="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.toc a[aria-current="true"] .stepno { background: var(--accent-ink); color: var(--accent); }
 .toc .stepno { width: 22px; height: 22px; font-size: 12px; }
 html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
@@ -127,6 +129,32 @@ figure.narrow img { max-width: min(100%, 420px); }
     </ol>
     <figure class="narrow"><img src="img/qs-save.png" width="422" height="551" alt="The Save tab with a file name and the Save to file button" loading="lazy"></figure>
   </section>
+
+  <script>
+  // Contents buttons show one section at a time. Without this script every section stays visible.
+  (function () {
+    var links = [].slice.call(document.querySelectorAll('.toc a'));
+    function show(id, scroll) {
+      if (!document.getElementById(id)) id = 'load';
+      links.forEach(function (a) {
+        var on = a.getAttribute('href') === '#' + id;
+        a.setAttribute('aria-current', on ? 'true' : 'false');
+        document.getElementById(a.getAttribute('href').slice(1)).hidden = !on;
+      });
+      if (scroll) document.querySelector('.toc').scrollIntoView({ block: 'nearest' });
+    }
+    links.forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        e.preventDefault();
+        var id = a.getAttribute('href').slice(1);
+        try { history.replaceState(null, '', '#' + id); } catch (err) {}
+        show(id, true);
+      });
+    });
+    window.addEventListener('hashchange', function () { show(location.hash.slice(1), true); });
+    show(location.hash.slice(1), false);
+  })();
+  </script>
 
   <p class="foot">Questions or feedback: <a href="mailto:ScireMat@gmx.com">ScireMat@gmx.com</a></p>
 </div>
