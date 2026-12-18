@@ -70,6 +70,7 @@ h1, h2, h3, p { margin: 0; }
   font-size: clamp(28px, 5vw, 40px); line-height: 1; letter-spacing: .01em; text-transform: uppercase; text-wrap: balance;
 }
 .top p { color: var(--muted); max-width: 56ch; margin-top: 8px; }
+.top p a { color: var(--accent); }
 .brandrow { display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 16px; flex: 1 1 100%; min-width: 0; }
 .brandrow > div { flex: 1 1 auto; min-width: 0; }
 @media (max-width: 560px) { .logo { width: 84px; } }
@@ -394,7 +395,7 @@ tr.differs td { background: var(--bad-bg); }
         <h1 class="brand" tabindex="0" aria-describedby="brandTip">§CIRE MAT</h1>
         <div class="tip" id="brandTip" role="tooltip"><b>S</b>cilicet <b>C</b>andidate <b>I</b>nvestigation <b>R</b>ating <b>E</b>valuation<span class="tipsub"><b>M</b>ove <b>A</b>nalysis <b>T</b>ool</span></div>
       </div>
-      <p>Listed is every legal move, grade them, pick your candidates and judge your evaluation. Save your progress to a file and pick it up where you left off.</p>
+      <p>Listed is every legal move, grade them, pick your candidates and judge your evaluation. Save your progress to a file and pick it up where you left off. New here? Read the <a href="instructions.html">quick start instructions</a>.</p>
     </div>
     </div>
     <div class="tally" id="tally"></div>
@@ -596,8 +597,9 @@ tr.differs td { background: var(--bad-bg); }
         <p><b>Philosophy:</b> This system is designed to improve the overall thinking process of a player. By forcing the player to evaluate every move from every position, it helps the player become aware of all the possible move options (often a blindness in playing games). Every conscious evaluation will help the player get better at choosing good candidate moves, an essential skill for winning games. The aim is for the user to improve by practising the thinking part first, and then using the engine second to check the results. This is different to the way most people use chess engines, which is usually just to find the mistakes in order to learn from them. However, this way removes most of the friction from the learning process, which is essential for the lesson to stick. Modern AI systems might be slightly better with their ability to produce puzzles in order to train for specific errors, but are still more likely to fail because they do not give the opportunity for self-discovery or a chance for an overall improvement in the candidate selection thinking process. There really are no shortcuts to getting better at chess; a player's brain has to do the work, therefore "lean into the friction of learning, think first, engine second".</p>
         <p><b>User Hints:</b> This system is a slow one, and it is more sustainable to work carefully on a few moves everyday, rather than rushing through lots of moves in a single sitting. Take your time to really think about each move, start off with the obvious bad and good choices first, then work on from there. Be aware that the moves are rated depending on how they compare to the best engine move. So if there is a single move that wins a queen, the remaining moves are all likely to be rated as bad because the evaluations will be much lower (even for one that would win a rook, which in reality would still be a decent move). Therefore keep in mind the overall evaluation figures as a counter balance to the limitations in the rating selection system.</p>
         <p>This program is entirely free. If you think it has helped improved your chess rating and would like to make a small donation for our efforts, please <a href="https://pay.sumup.com/b2c/Q7FNZAZJ" target="_blank" rel="noopener">buy us a coffee here</a>. You can also support us by following <a href="https://www.facebook.com/profile.php?id=61596603141238" target="_blank" rel="noopener">HillSqr on Facebook</a>.</p>
+        <p>New to §CIRE MAT? Read the <a href="instructions.html">quick start instructions</a>.</p>
         <p>Feedback and comments are welcome. Contact us at: <a href="mailto:ScireMat@gmx.com">ScireMat@gmx.com</a></p>
-        <p class="lastmod">Last modified: 16 Dec 2026, 20:02</p>
+        <p class="lastmod">Last modified: 18 Dec 2026, 10:05</p>
       </div>
     </details>
   </section>
@@ -810,13 +812,14 @@ function pd(ply) {
 }
 function bcOf(d) { return d.bc || (d.bc = {}); }
 function qOf(d) { return d.q || (d.q = {}); }
-var PQ = [
-  { k: 'pieces', t: 'Undeveloped/badly developed pieces' },
-  { k: 'pawns', t: 'Weak or strong pawn structures' },
-  { k: 'outposts', t: 'Outposts' },
-  { k: 'entry', t: 'Entry points (open or semi-open files, weak diagonals or squares)' },
-  { k: 'centre', t: 'Control of the centre or space' },
+var PQ = [   // shown two to a line, left to right
   { k: 'threats', t: 'Threats' },
+  { k: 'outposts', t: 'Outposts' },
+  { k: 'pieces', t: 'Undeveloped/badly developed pieces' },
+  { k: 'entry', t: 'Open or semi-open files/diagonals' },
+  { k: 'pawns', t: 'Weak or strong pawn structures' },
+  { k: 'squares', t: 'White or Black square weaknesses' },
+  { k: 'centre', t: 'Control of the centre or space' },
   { k: 'king', t: 'King safety' }
 ];
 var PQK = PQ.map(function (x) { return x.k; });
